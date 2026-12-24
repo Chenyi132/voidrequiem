@@ -35,8 +35,8 @@ public class Client {
         NoxRenderer(EntityRendererProvider.Context ctx) {
             super(ctx, new DefaultedEntityGeoModel<>(new ResourceLocation(VoidRequiem.ID, "nox"), true));
             addRenderLayer(new AutoGlowingGeoLayer<>(this));
-            shadowRadius = 2.4f;
-            withScale(1.6f);
+            shadowRadius = 4.5f;
+            withScale(3.0f);
         }
 
         protected float getDeathMaxRotation(Nox nox) { return 0; }

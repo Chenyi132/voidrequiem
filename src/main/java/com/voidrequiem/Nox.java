@@ -41,6 +41,8 @@ public class Nox extends Monster implements GeoEntity {
     private final ServerBossEvent bar = new ServerBossEvent(Component.literal("NØX"),
             BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.NOTCHED_20);
     private String action = "";
+    private net.minecraft.core.BlockPos lastSafe;
+    private int stomp;
     private int actionTicks, cooldown = 40, transition;
 
     public Nox(EntityType<? extends Monster> type, Level level) {
@@ -54,7 +56,7 @@ public class Nox extends Monster implements GeoEntity {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 1000).add(Attributes.ARMOR, 10)
                 .add(Attributes.ATTACK_DAMAGE, 14).add(Attributes.MOVEMENT_SPEED, 0.25)
-                .add(Attributes.FOLLOW_RANGE, 48).add(Attributes.KNOCKBACK_RESISTANCE, 1);
+                .add(Attributes.FOLLOW_RANGE, 48).add(Attributes.KNOCKBACK_RESISTANCE, 0.5);
     }
 
     @Override
@@ -77,6 +79,8 @@ public class Nox extends Monster implements GeoEntity {
         ServerLevel level = (ServerLevel) level();
         bar.setProgress(getHealth() / getMaxHealth());
         bar.setName(Component.literal("NØX, The Void Annihilator | Fase " + phase() + ": " + NAMES[phase() - 1]));
+
+        if (voidReturn(level)) return;
 
         float hp = getHealth() / getMaxHealth();
         int wanted = hp > 0.75f ? 1 : hp > 0.5f ? 2 : hp > 0.25f ? 3 : 4;
@@ -126,8 +130,41 @@ public class Nox extends Monster implements GeoEntity {
         }
     }
 
+    // si cae al vacio vuelve desde el cielo con un zapatazo
+    private boolean voidReturn(ServerLevel level) {
+        boolean abyss = level.dimension() == Story.ABYSS;
+        if (lastSafe == null || onGround() && stomp == 0) lastSafe = blockPosition();
+        if (getY() < (abyss ? 30 : level.getMinBuildHeight() - 10)) {
+            double x = abyss ? 0.5 : lastSafe.getX() + 0.5;
+            double z = abyss ? 0.5 : lastSafe.getZ() + 0.5;
+            teleportTo(x, (abyss ? 63 : lastSafe.getY()) + 35, z);
+            stomp = 100;
+            actionTicks = 0;
+            getNavigation().stop();
+            sound(SoundEvents.ENDER_DRAGON_GROWL, 0.4f);
+            triggerAnim("action", "fall");
+        }
+        if (stomp == 0) return false;
+        setNoGravity(true);
+        setDeltaMovement(0, -1.5, 0);
+        if (--stomp == 0 || onGround()) {
+            stomp = 0;
+            setDeltaMovement(0, 0, 0);
+            triggerAnim("action", "stomp");
+            particles(ParticleTypes.EXPLOSION_EMITTER, 6);
+            sound(SoundEvents.GENERIC_EXPLODE, 0.4f);
+            for (Player p : level.getEntitiesOfClass(Player.class, getBoundingBox().inflate(18, 4, 18))) {
+                p.hurt(damageSources().mobAttack(this), 16);
+                p.knockback(2.5, getX() - p.getX(), getZ() - p.getZ());
+                p.push(0, 0.8, 0);
+                p.hurtMarked = true;
+            }
+        }
+        return true;
+    }
+
     private void choose(LivingEntity target) {
-        String[] options = distanceToSqr(target) < 56 ? new String[]{"attack", "attack", "roar", "slam"}
+        String[] options = distanceToSqr(target) < 110 ? new String[]{"attack", "attack", "roar", "slam"}
                 : phase() == 1 ? new String[]{"roar", "summon", "slam", "pull"}
                 : phase() == 2 ? new String[]{"bolt", "teleport", "summon", "skulls", "pull"}
                 : phase() == 3 ? new String[]{"bolt", "teleport", "fangs", "skulls", "lightning", "darkness"}
@@ -147,7 +184,7 @@ public class Nox extends Monster implements GeoEntity {
         float power = 1 + (phase() - 1) * 0.25f;
         switch (action) {
             case "attack" -> {
-                if (distanceToSqr(target) < 64) doHurtTarget(target);
+                if (distanceToSqr(target) < 130) doHurtTarget(target);
             }
             case "roar" -> {
                 sound(SoundEvents.ENDER_DRAGON_GROWL, 0.5f);
@@ -163,14 +200,14 @@ public class Nox extends Monster implements GeoEntity {
                 for (int i = 0; i < 2; i++) {
                     Vex vex = EntityType.VEX.create(level);
                     if (vex == null) continue;
-                    vex.moveTo(getX() + random.nextInt(7) - 3, getY() + 3, getZ() + random.nextInt(7) - 3, 0, 0);
+                    vex.moveTo(getX() + random.nextInt(7) - 3, getY() + 10, getZ() + random.nextInt(7) - 3, 0, 0);
                     vex.setTarget(target);
                     vex.setLimitedLife(600);
                     level.addFreshEntity(vex);
                 }
             }
             case "bolt" -> {
-                var from = position().add(0, 5, 0);
+                var from = position().add(0, 9, 0);
                 var step = target.getEyePosition().subtract(from).scale(0.05);
                 for (int i = 0; i <= 20; i++) {
                     var p = from.add(step.scale(i));
@@ -181,7 +218,7 @@ public class Nox extends Monster implements GeoEntity {
             }
             case "teleport" -> {
                 particles(ParticleTypes.PORTAL, 80);
-                if (randomTeleport(target.getX() + random.nextInt(9) - 4, target.getY(), target.getZ() + random.nextInt(9) - 4, true))
+                if (randomTeleport(target.getX() + random.nextInt(19) - 9, target.getY(), target.getZ() + random.nextInt(19) - 9, true))
                     sound(SoundEvents.ENDERMAN_TELEPORT, 0.5f);
             }
             case "fangs" -> {
@@ -213,7 +250,7 @@ public class Nox extends Monster implements GeoEntity {
             }
             case "skulls" -> {
                 for (int i = -1; i <= 1; i++) {
-                    var from = position().add(i * 2.5, 6, 0);
+                    var from = position().add(i * 5, 13, 0);
                     var to = target.getEyePosition().subtract(from);
                     var skull = new net.minecraft.world.entity.projectile.WitherSkull(level, this, to.x, to.y, to.z);
                     skull.setPos(from.x, from.y, from.z);
@@ -243,7 +280,7 @@ public class Nox extends Monster implements GeoEntity {
     }
 
     private void particles(ParticleOptions type, int count) {
-        ((ServerLevel) level()).sendParticles(type, getX(), getY() + 4, getZ(), count, 1.5, 2, 1.5, 0.02);
+        ((ServerLevel) level()).sendParticles(type, getX(), getY() + 7, getZ(), count, 1.5, 2, 1.5, 0.02);
     }
 
     private void sound(SoundEvent s, float pitch) {
@@ -316,7 +353,7 @@ public class Nox extends Monster implements GeoEntity {
             return state.setAndContinue(RawAnimation.begin().thenLoop(name));
         }));
         var actions = new AnimationController<>(this, "action", 3, state -> PlayState.STOP);
-        for (String n : new String[]{"attack", "roar", "summon", "teleport", "phase"})
+        for (String n : new String[]{"attack", "roar", "summon", "teleport", "phase", "stomp", "fall"})
             actions.triggerableAnim(n, RawAnimation.begin().thenPlay(n));
         c.add(actions);
     }

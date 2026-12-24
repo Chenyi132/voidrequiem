@@ -20,7 +20,7 @@ public class VoidRequiem {
     static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, ID);
     static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, ID);
     public static final RegistryObject<EntityType<Nox>> NOX = ENTITIES.register("nox",
-            () -> EntityType.Builder.of(Nox::new, MobCategory.MONSTER).sized(3.6f, 7.6f).fireImmune().clientTrackingRange(10).build("nox"));
+            () -> EntityType.Builder.of(Nox::new, MobCategory.MONSTER).sized(6.6f, 14.0f).fireImmune().clientTrackingRange(10).build("nox"));
     static final RegistryObject<Item> EGG = ITEMS.register("nox_spawn_egg",
             () -> new ForgeSpawnEggItem(NOX, 0x0A0010, 0x9A20FF, new Item.Properties()));
 

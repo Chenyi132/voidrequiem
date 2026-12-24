@@ -56,24 +56,6 @@ public class Story {
         }
     }
 
-    private static ItemStack enchanted(net.minecraft.world.item.Item item, net.minecraft.world.item.enchantment.Enchantment ench) {
-        ItemStack stack = new ItemStack(item);
-        stack.enchant(ench, 5);
-        return stack;
-    }
-
-    private static void kit(ServerPlayer p) {
-        if (data(p).getBoolean("vr_started")) return;
-        data(p).putBoolean("vr_started", true);
-        for (ItemStack s : new ItemStack[]{enchanted(Items.NETHERITE_SWORD, net.minecraft.world.item.enchantment.Enchantments.SHARPNESS),
-                enchanted(Items.BOW, net.minecraft.world.item.enchantment.Enchantments.POWER_ARROWS),
-                new ItemStack(Items.ARROW, 64), new ItemStack(Items.GOLDEN_APPLE, 16), new ItemStack(Items.COOKED_BEEF, 32),
-                new ItemStack(Items.DIAMOND_HELMET), new ItemStack(Items.DIAMOND_CHESTPLATE),
-                new ItemStack(Items.DIAMOND_LEGGINGS), new ItemStack(Items.DIAMOND_BOOTS)})
-            if (!p.getInventory().add(s)) p.drop(s, false);
-        p.sendSystemMessage(Component.literal("§9Has llegado al Abismo. Derrota a NØX para escapar."));
-    }
-
     // todos los clerigos venden el portal
     @SubscribeEvent
     public static void trade(net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteract e) {
@@ -111,7 +93,7 @@ public class Story {
             arena.setDirty();
         }
         p.teleportTo(abyss, 0.5, 64, 0.5, 0, 0);
-        kit(p);
+        p.sendSystemMessage(Component.literal("§9Has llegado al Abismo. Derrota a NØX para escapar."));
         if (!arena.spawned) {
             abyss.getChunk(0, 1);
             Nox nox = VoidRequiem.NOX.get().create(abyss);
