@@ -1,0 +1,26 @@
+{
+ "type": "voidrequiem:abyss",
+ "generator": {
+  "type": "minecraft:flat",
+  "settings": {
+   "biome": "voidrequiem:abyss",
+   "lakes": false,
+   "features": false,
+   "structure_overrides": [],
+   "layers": [
+    {
+     "block": "minecraft:bedrock",
+     "height": 1
+    },
+    {
+     "block": "minecraft:blackstone",
+     "height": 62
+    },
+    {
+     "block": "minecraft:obsidian",
+     "height": 1
+    }
+   ]
+  }
+ }
+}

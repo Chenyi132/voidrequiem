@@ -223,6 +223,10 @@ public class Nox extends Monster implements GeoEntity {
     public void die(DamageSource source) {
         super.die(source);
         sound(SoundEvents.ENDER_DRAGON_DEATH, 0.6f);
+        if (!level().isClientSide) {
+            var drop = spawnAtLocation(VoidRequiem.BLADE.get());
+            if (drop != null) drop.setUnlimitedLifetime();
+        }
         for (ServerPlayer p : bar.getPlayers())
             p.sendSystemMessage(Component.literal("§5NØX ha regresado al vacío."));
     }

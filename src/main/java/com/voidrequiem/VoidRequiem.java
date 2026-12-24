@@ -24,6 +24,8 @@ public class VoidRequiem {
     static final RegistryObject<Item> EGG = ITEMS.register("nox_spawn_egg",
             () -> new ForgeSpawnEggItem(NOX, 0x0A0010, 0x9A20FF, new Item.Properties()));
 
+    static final RegistryObject<Item> BLADE = ITEMS.register("void_blade", VoidBlade::new);
+
     public VoidRequiem() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
         ENTITIES.register(bus);
@@ -31,6 +33,7 @@ public class VoidRequiem {
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(NOX.get(), Nox.attributes().build()));
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.SPAWN_EGGS) e.accept(EGG);
+            if (e.getTabKey() == CreativeModeTabs.COMBAT) e.accept(BLADE);
         });
     }
 }
