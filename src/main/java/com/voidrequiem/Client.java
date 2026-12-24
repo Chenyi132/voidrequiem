@@ -17,11 +17,26 @@ public class Client {
         e.registerEntityRenderer(VoidRequiem.NOX.get(), NoxRenderer::new);
     }
 
+    @SubscribeEvent
+    static void sky(net.minecraftforge.client.event.RegisterDimensionSpecialEffectsEvent e) {
+        e.register(new ResourceLocation(VoidRequiem.ID, "abyss"), new net.minecraft.client.renderer.DimensionSpecialEffects(
+                Float.NaN, false, net.minecraft.client.renderer.DimensionSpecialEffects.SkyType.NONE, false, false) {
+            @Override
+            public net.minecraft.world.phys.Vec3 getBrightnessDependentFogColor(net.minecraft.world.phys.Vec3 color, float brightness) {
+                return color;
+            }
+
+            @Override
+            public boolean isFoggyAt(int x, int z) { return false; }
+        });
+    }
+
     static class NoxRenderer extends GeoEntityRenderer<Nox> {
         NoxRenderer(EntityRendererProvider.Context ctx) {
             super(ctx, new DefaultedEntityGeoModel<>(new ResourceLocation(VoidRequiem.ID, "nox"), true));
             addRenderLayer(new AutoGlowingGeoLayer<>(this));
-            shadowRadius = 1.5f;
+            shadowRadius = 2.4f;
+            withScale(1.6f);
         }
 
         protected float getDeathMaxRotation(Nox nox) { return 0; }

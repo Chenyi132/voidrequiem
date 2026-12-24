@@ -24,16 +24,19 @@ public class Story {
 
     static class Arena extends SavedData {
         boolean spawned;
+        boolean built;
 
         static Arena load(CompoundTag tag) {
             Arena a = new Arena();
             a.spawned = tag.getBoolean("spawned");
+            a.built = tag.getBoolean("built");
             return a;
         }
 
         @Override
         public CompoundTag save(CompoundTag tag) {
             tag.putBoolean("spawned", spawned);
+            tag.putBoolean("built", built);
             return tag;
         }
     }
@@ -46,29 +49,69 @@ public class Story {
     }
 
     @SubscribeEvent
-    public static void login(PlayerEvent.PlayerLoggedInEvent e) {
-        if (!(e.getEntity() instanceof ServerPlayer p) || data(p).getBoolean("vr_started")) return;
-        if (!trap(p)) return;
+    public static void fall(net.minecraftforge.event.TickEvent.PlayerTickEvent e) {
+        if (e.player instanceof ServerPlayer p && p.level().dimension() == ABYSS && p.getY() < 20) {
+            p.resetFallDistance();
+            p.teleportTo(p.serverLevel(), 0.5, 64, 0.5, p.getYRot(), p.getXRot());
+        }
+    }
+
+    private static ItemStack enchanted(net.minecraft.world.item.Item item, net.minecraft.world.item.enchantment.Enchantment ench) {
+        ItemStack stack = new ItemStack(item);
+        stack.enchant(ench, 5);
+        return stack;
+    }
+
+    private static void kit(ServerPlayer p) {
+        if (data(p).getBoolean("vr_started")) return;
         data(p).putBoolean("vr_started", true);
-        for (ItemStack s : new ItemStack[]{new ItemStack(Items.DIAMOND_SWORD), new ItemStack(Items.BOW),
+        for (ItemStack s : new ItemStack[]{enchanted(Items.NETHERITE_SWORD, net.minecraft.world.item.enchantment.Enchantments.SHARPNESS),
+                enchanted(Items.BOW, net.minecraft.world.item.enchantment.Enchantments.POWER_ARROWS),
                 new ItemStack(Items.ARROW, 64), new ItemStack(Items.GOLDEN_APPLE, 16), new ItemStack(Items.COOKED_BEEF, 32),
                 new ItemStack(Items.DIAMOND_HELMET), new ItemStack(Items.DIAMOND_CHESTPLATE),
                 new ItemStack(Items.DIAMOND_LEGGINGS), new ItemStack(Items.DIAMOND_BOOTS)})
-            p.getInventory().add(s);
-        p.sendSystemMessage(Component.literal("§5Has despertado en el Abismo. Derrota a NØX para escapar."));
+            if (!p.getInventory().add(s)) p.drop(s, false);
+        p.sendSystemMessage(Component.literal("§9Has llegado al Abismo. Derrota a NØX para escapar."));
     }
 
+    // todos los clerigos venden el portal
     @SubscribeEvent
-    public static void respawn(PlayerEvent.PlayerRespawnEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p && data(p).getBoolean("vr_started")
-                && !data(p).getBoolean("vr_escaped")) trap(p);
+    public static void trade(net.minecraftforge.event.entity.player.PlayerInteractEvent.EntityInteract e) {
+        if (e.getLevel().isClientSide || !(e.getTarget() instanceof net.minecraft.world.entity.npc.Villager v)
+                || v.getVillagerData().getProfession() != net.minecraft.world.entity.npc.VillagerProfession.CLERIC) return;
+        var offers = v.getOffers();
+        if (offers.stream().anyMatch(o -> o.getResult().is(VoidRequiem.KEY.get()))) return;
+        offers.add(new net.minecraft.world.item.trading.MerchantOffer(new ItemStack(Items.EMERALD, 16),
+                new ItemStack(VoidRequiem.KEY.get()), 3, 10, 0.05f));
+    }
+
+    static void reset(ServerLevel abyss) {
+        Arena arena = abyss.getDataStorage().computeIfAbsent(Arena::load, Arena::new, "voidrequiem_arena");
+        arena.spawned = false;
+        arena.setDirty();
+    }
+
+    static void portal(ServerPlayer p) {
+        if (p.isOnPortalCooldown()) {
+            p.setPortalCooldown();
+            return;
+        }
+        p.setPortalCooldown();
+        if (p.level().dimension() != ABYSS) trap(p);
+        else p.displayClientMessage(Component.literal("§5El portal está sellado. Derrota a NØX."), true);
     }
 
     private static boolean trap(ServerPlayer p) {
         ServerLevel abyss = p.server.getLevel(ABYSS);
         if (abyss == null) return false;
-        p.teleportTo(abyss, 0.5, 64, 0.5, 0, 0);
         Arena arena = abyss.getDataStorage().computeIfAbsent(Arena::load, Arena::new, "voidrequiem_arena");
+        if (!arena.built) {
+            Islands.build(abyss);
+            arena.built = true;
+            arena.setDirty();
+        }
+        p.teleportTo(abyss, 0.5, 64, 0.5, 0, 0);
+        kit(p);
         if (!arena.spawned) {
             abyss.getChunk(0, 1);
             Nox nox = VoidRequiem.NOX.get().create(abyss);
@@ -84,7 +127,7 @@ public class Story {
     static void escape(ServerPlayer p) {
         ServerLevel home = p.server.overworld();
         BlockPos pos = home.getSharedSpawnPos();
-        data(p).putBoolean("vr_escaped", true);
+        data(p).putBoolean("vr_escaped", false);
         p.teleportTo(home, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, 0, 0);
         p.sendSystemMessage(Component.literal("§5Has escapado del Abismo."));
     }

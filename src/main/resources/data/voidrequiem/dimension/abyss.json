@@ -9,15 +9,7 @@
    "structure_overrides": [],
    "layers": [
     {
-     "block": "minecraft:bedrock",
-     "height": 1
-    },
-    {
-     "block": "minecraft:blackstone",
-     "height": 62
-    },
-    {
-     "block": "minecraft:obsidian",
+     "block": "minecraft:air",
      "height": 1
     }
    ]

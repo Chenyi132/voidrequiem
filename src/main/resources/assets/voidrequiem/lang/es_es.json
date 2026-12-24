@@ -1,5 +1,8 @@
 {
  "entity.voidrequiem.nox": "N\u00d8X, The Void Annihilator",
  "item.voidrequiem.nox_spawn_egg": "Huevo de N\u00d8X",
- "item.voidrequiem.void_blade": "Filo del Vac\u00edo"
+ "item.voidrequiem.void_blade": "Filo del Vac\u00edo",
+ "item.voidrequiem.void_key": "Portal del Abismo",
+ "block.voidrequiem.void_portal": "Portal del Abismo",
+ "item.voidrequiem.return_orb": "Orbe de Retorno"
 }

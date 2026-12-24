@@ -3,15 +3,15 @@
  "temperature": 0.5,
  "downfall": 0.0,
  "effects": {
-  "sky_color": 0,
-  "fog_color": 1704488,
-  "water_color": 3801190,
-  "water_fog_color": 1048608,
+  "sky_color": 662090,
+  "fog_color": 728658,
+  "water_color": 2250239,
+  "water_fog_color": 397370,
   "particle": {
    "options": {
-    "type": "minecraft:reverse_portal"
+    "type": "minecraft:end_rod"
    },
-   "probability": 0.01
+   "probability": 0.002
   }
  },
  "spawners": {},
