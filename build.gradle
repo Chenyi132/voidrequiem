@@ -1,0 +1,19 @@
+plugins { id 'net.minecraftforge.gradle' version '[6.0.16,6.2)' }
+version = '0.1.0'
+group = 'com.voidrequiem'
+base { archivesName = 'voidrequiem' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+    runs { client { workingDirectory project.file('run'); mods { voidrequiem { source sourceSets.main } } } }
+}
+repositories {
+    mavenCentral()
+    maven { url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' }
+}
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.3.0'
+    implementation fg.deobf('software.bernie.geckolib:geckolib-forge-1.20.1:4.4.9')
+}
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+jar.finalizedBy 'reobfJar'
